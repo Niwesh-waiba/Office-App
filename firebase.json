@@ -1,0 +1,52 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "comment": "Entry points are unhashed and change every build — always revalidate (ETag => cheap 304) so a new deploy is picked up immediately instead of being stuck behind the default 1h cache.",
+        "source": "/index.html",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "**/*.@(js|json)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "claros-team",
+          "appId": "1:754320357732:android:a34c1b7ddd8e74426ea271",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "claros-team",
+          "configurations": {
+            "android": "1:754320357732:android:a34c1b7ddd8e74426ea271",
+            "ios": "1:754320357732:ios:f1e870013f1786c56ea271",
+            "web": "1:754320357732:web:47ed0d81539d09286ea271"
+          }
+        }
+      }
+    }
+  }
+}

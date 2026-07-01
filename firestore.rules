@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      // A user may create/update only their own profile...
+      allow create, update: if isSignedIn() && request.auth.uid == uid
+        // ...and must NOT self-promote to admin.
+        && request.resource.data.role == 'member';
+      allow delete: if false;
+    }
+
+    // Anyone signed in can read the team's statuses; you may only write your own.
+    match /daily_status/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      // You may clear (delete) only your own status entry.
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Notices: everyone reads, only admins post.
+    match /notices/{noticeId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin()
+        && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Lunch polls: everyone reads, only admins create. Members may vote, but a
+    // vote update must not change the poll's metadata — only the options array.
+    match /lunch_polls/{pollId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin()
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['options']));
+      allow delete: if isAdmin();
+    }
+
+    // Plans: everyone reads. Only admins create/complete/cancel/delete. Any
+    // member may RSVP, but that update must change only the `going` list —
+    // it can't touch type, date, status or distance (mirrors lunch-poll voting).
+    match /plans/{planId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin()
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['going']));
+      allow delete: if isAdmin();
+    }
+
+    // Lock everything else until its feature ships.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

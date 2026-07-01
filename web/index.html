@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Claros Team — where the team stays in sync: daily status, lunch polls, notices and shared plans.">
+  <meta name="theme-color" content="#06120D">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Claros Team">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Claros Team</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Aurora-matched loading screen so there's no white flash before Flutter boots. */
+    html, body { margin: 0; padding: 0; height: 100%; background-color: #06120D; }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(120% 80% at 50% -10%, #0C1F18 0%, #06120D 55%, #040D09 100%);
+      transition: opacity 0.4s ease;
+      z-index: 9999;
+    }
+    #loading.hide { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border: 3px solid rgba(47, 230, 198, 0.2);
+      border-top-color: #2FE6C6;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div id="loading"><div class="spinner"></div></div>
+
+  <script>
+    // Hide the loading screen once Flutter's first frame is rendered.
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('loading');
+      if (el) {
+        el.classList.add('hide');
+        setTimeout(function () { el.remove(); }, 450);
+      }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

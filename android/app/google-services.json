@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "754320357732",
+    "project_id": "claros-team",
+    "storage_bucket": "claros-team.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:754320357732:android:a34c1b7ddd8e74426ea271",
+        "android_client_info": {
+          "package_name": "com.claros.claros_team"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "754320357732-ke3oge10s7qc05t9cgrqr5soid7lds16.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.claros.claros_team",
+            "certificate_hash": "8c8fbe34d4d62f655e5f53154f69d714921d6315"
+          }
+        },
+        {
+          "client_id": "754320357732-jvc8nckmvos748s856f4c2jdnrnftbed.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7PMw3pKqQU55W716Fp7cuhAD7bhlE2Mo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "754320357732-jvc8nckmvos748s856f4c2jdnrnftbed.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "754320357732-lgdiqfnbs1vf26aedf28p3qnkrlpp857.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.claros.clarosTeam"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

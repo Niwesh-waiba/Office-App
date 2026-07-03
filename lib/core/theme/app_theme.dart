@@ -244,6 +244,8 @@ class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         showDragHandle: true,
+        // Keep sheets phone-shaped on desktop/web instead of full-bleed.
+        constraints: const BoxConstraints(maxWidth: 560),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: dark ? AppColors.surfaceSheet : Colors.white,

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/app_messenger.dart';
+import '../../../core/responsive.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -43,7 +44,24 @@ class _PlansScreenState extends State<PlansScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Activity')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        // Match the title's inset to the width-capped body below it so it
+        // doesn't sit orphaned at the pane edge on wide monitors.
+        title: LayoutBuilder(builder: (context, c) {
+          final wide = c.maxWidth >= Breakpoints.twoColumn;
+          final pad = frameInsets(c.maxWidth,
+              maxWidth: wide ? Breakpoints.wide : Breakpoints.feed,
+              horizontal: wide ? 32 : 16,
+              top: 0,
+              bottom: 0);
+          return Padding(
+            padding: EdgeInsets.only(left: pad.left, right: pad.right),
+            child: const Text('Activity'),
+          );
+        }),
+      ),
+      floatingActionButtonLocation: const FrameFabLocation(),
       floatingActionButton: isAdmin
           ? FloatingActionButton.extended(
               onPressed: () => _showPlanSheet(context),
@@ -55,19 +73,17 @@ class _PlansScreenState extends State<PlansScreen> {
           : null,
       body: !plans.loaded
           ? const Center(child: CircularProgressIndicator(color: AppColors.teal))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
-              children: [
-                EntranceFade(
-                  child: _Hero(
-                    joined: plans.joinedThisMonth(uid),
-                    total: plans.totalThisMonth,
-                    pct: plans.participationPct(uid),
-                    distance: plans.myDistanceThisMonth(uid),
-                    mostActive: plans.mostActive,
-                  ),
+          : LayoutBuilder(builder: (context, box) {
+              final hero = EntranceFade(
+                child: _Hero(
+                  joined: plans.joinedThisMonth(uid),
+                  total: plans.totalThisMonth,
+                  pct: plans.participationPct(uid),
+                  distance: plans.myDistanceThisMonth(uid),
+                  mostActive: plans.mostActive,
                 ),
-                const SizedBox(height: 24),
+              );
+              final upcoming = <Widget>[
                 EntranceFade(
                   delay: const Duration(milliseconds: 60),
                   child: _SectionRow(
@@ -108,7 +124,8 @@ class _PlansScreenState extends State<PlansScreen> {
                           ),
                         ),
                       ),
-                const SizedBox(height: 24),
+              ];
+              final leaderboard = <Widget>[
                 const EntranceFade(
                   delay: Duration(milliseconds: 120),
                   child: Padding(
@@ -120,8 +137,9 @@ class _PlansScreenState extends State<PlansScreen> {
                   delay: const Duration(milliseconds: 140),
                   child: _leaderboard(context, plans, uid),
                 ),
+              ];
+              final recent = <Widget>[
                 if (plans.completed.isNotEmpty) ...[
-                  const SizedBox(height: 24),
                   const EntranceFade(
                     child: Padding(
                       padding: EdgeInsets.only(left: 4, bottom: 12),
@@ -145,8 +163,58 @@ class _PlansScreenState extends State<PlansScreen> {
                         ),
                       )),
                 ],
-              ],
-            ),
+              ];
+
+              if (box.maxWidth < Breakpoints.twoColumn) {
+                return ListView(
+                  padding:
+                      frameInsets(box.maxWidth, maxWidth: Breakpoints.feed),
+                  children: [
+                    hero,
+                    const SizedBox(height: 24),
+                    ...upcoming,
+                    const SizedBox(height: 24),
+                    ...leaderboard,
+                    if (recent.isNotEmpty) const SizedBox(height: 24),
+                    ...recent,
+                  ],
+                );
+              }
+
+              // Desktop: hero banner, then plans on the left and the
+              // leaderboard alongside.
+              return ListView(
+                padding: frameInsets(box.maxWidth, horizontal: 32, top: 12),
+                children: [
+                  hero,
+                  const SizedBox(height: 28),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 7,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ...upcoming,
+                            if (recent.isNotEmpty) const SizedBox(height: 24),
+                            ...recent,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 22),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: leaderboard,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }),
     );
   }
 
@@ -601,7 +669,9 @@ class _SegToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     Widget seg(String label, bool active, VoidCallback tap) => Expanded(
-          child: GestureDetector(
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
             onTap: tap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -625,6 +695,7 @@ class _SegToggle extends StatelessWidget {
                       color: active
                           ? AppColors.onLight(context, AppColors.teal)
                           : Theme.of(context).colorScheme.onSurfaceVariant)),
+            ),
             ),
           ),
         );

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/responsive.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -11,6 +12,8 @@ import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/status_style.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../calendar/providers/calendar_provider.dart';
+import '../../calendar/widgets/calendar_card.dart';
 import '../../plans/models/plan.dart';
 import '../../plans/providers/plans_provider.dart';
 import '../models/daily_status.dart';
@@ -34,6 +37,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final uid = context.read<AuthProvider>().user?.uid ?? '';
       context.read<DashboardProvider>().init(uid);
       context.read<PlansProvider>().init();
+      context.read<CalendarProvider>().init();
     });
   }
 
@@ -50,6 +54,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      floatingActionButtonLocation: const FrameFabLocation(),
       floatingActionButton: user?.isAdmin == true
           ? FloatingActionButton.extended(
               onPressed: () => _showAdminActions(context),
@@ -63,97 +68,161 @@ class _DashboardScreenState extends State<DashboardScreen> {
         color: AppColors.teal,
         backgroundColor: dark ? AppColors.surfaceSheet : Colors.white,
         onRefresh: () => context.read<DashboardProvider>().refresh(uid),
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-              20, MediaQuery.of(context).padding.top + 16, 20, 120),
-          children: [
-            EntranceFade(
-              child: _Header(
-                name: user?.name ?? '',
-                photoUrl: user?.photoUrl,
-                hasNotices: dashboard.notices.isNotEmpty,
-                onBell: () => _showNotices(context, isAdmin: isAdmin),
-              ),
+        child: LayoutBuilder(builder: (context, box) {
+          final header = EntranceFade(
+            child: _Header(
+              name: user?.name ?? '',
+              photoUrl: user?.photoUrl,
+              hasNotices: dashboard.notices.isNotEmpty,
+              onBell: () => _showNotices(context, isAdmin: isAdmin),
             ),
-            const SizedBox(height: 22),
-            EntranceFade(
-              delay: const Duration(milliseconds: 70),
-              child: _StatusCard(
-                current: dashboard.todayStatus,
-                loading: dashboard.loadingStatus,
-                onSelect: (s) {
-                  HapticFeedback.selectionClick();
-                  context.read<DashboardProvider>().setStatus(uid, s);
-                },
-                onClear: () {
-                  HapticFeedback.selectionClick();
-                  context.read<DashboardProvider>().clearStatus(uid);
-                },
-              ),
+          );
+          final statusCard = EntranceFade(
+            delay: const Duration(milliseconds: 70),
+            child: _StatusCard(
+              current: dashboard.todayStatus,
+              loading: dashboard.loadingStatus,
+              onSelect: (s) {
+                HapticFeedback.selectionClick();
+                context.read<DashboardProvider>().setStatus(uid, s);
+              },
+              onClear: () {
+                HapticFeedback.selectionClick();
+                context.read<DashboardProvider>().clearStatus(uid);
+              },
             ),
-            if (nextPlan != null) ...[
-              const SizedBox(height: 14),
-              EntranceFade(
-                delay: const Duration(milliseconds: 110),
-                child: _UpNextCard(
-                  plan: nextPlan,
-                  uid: uid,
-                  onRsvp: () {
-                    HapticFeedback.selectionClick();
-                    final u = context.read<AuthProvider>().user;
-                    if (u == null) return;
-                    context.read<PlansProvider>().toggleRsvp(
-                          nextPlan.id,
-                          Participant(
-                              uid: u.uid, name: u.name, photoUrl: u.photoUrl),
-                        );
-                  },
-                ),
-              ),
-            ],
-            const SizedBox(height: 14),
-            EntranceFade(
-              delay: const Duration(milliseconds: 150),
-              child: _StatRow(
-                km: plans.myDistanceThisMonth(uid),
-                joined: plans.joinedThisMonth(uid),
-                upcoming: plans.upcomingCount,
-              ),
+          );
+          final upNext = nextPlan == null
+              ? null
+              : EntranceFade(
+                  delay: const Duration(milliseconds: 110),
+                  child: _UpNextCard(
+                    plan: nextPlan,
+                    uid: uid,
+                    onRsvp: () {
+                      HapticFeedback.selectionClick();
+                      final u = context.read<AuthProvider>().user;
+                      if (u == null) return;
+                      context.read<PlansProvider>().toggleRsvp(
+                            nextPlan.id,
+                            Participant(
+                                uid: u.uid, name: u.name, photoUrl: u.photoUrl),
+                          );
+                    },
+                  ),
+                );
+          final statRow = EntranceFade(
+            delay: const Duration(milliseconds: 150),
+            child: _StatRow(
+              km: plans.myDistanceThisMonth(uid),
+              joined: plans.joinedThisMonth(uid),
+              upcoming: plans.upcomingCount,
             ),
-            const SizedBox(height: 22),
-            EntranceFade(
-              delay: const Duration(milliseconds: 200),
-              child: _LunchPollCard(
-                poll: dashboard.todayPoll,
-                uid: uid,
-                isAdmin: isAdmin,
-                onCreate: () => _showCreatePollSheet(context),
-                onVote: (optionId) {
-                  HapticFeedback.selectionClick();
-                  context
-                      .read<DashboardProvider>()
-                      .vote(uid: uid, optionId: optionId);
-                },
-                onToggleClosed: (closed) =>
-                    context.read<DashboardProvider>().closePoll(closed),
-                onDelete: () => _confirmDeletePoll(context),
-              ),
-            ),
-            const SizedBox(height: 26),
-            EntranceFade(
-              delay: const Duration(milliseconds: 250),
-              child: _NoticesSection(
-                notices: dashboard.notices,
-                isAdmin: isAdmin,
-                onCreate: () => _showPostNoticeSheet(context),
-                onPin: (n) => context
+          );
+          final poll = EntranceFade(
+            delay: const Duration(milliseconds: 200),
+            child: _LunchPollCard(
+              poll: dashboard.todayPoll,
+              uid: uid,
+              isAdmin: isAdmin,
+              onCreate: () => _showCreatePollSheet(context),
+              onVote: (optionId) {
+                HapticFeedback.selectionClick();
+                context
                     .read<DashboardProvider>()
-                    .setNoticePinned(n.id, !n.pinned),
-                onDelete: (n) => _confirmDeleteNotice(context, n),
-              ),
+                    .vote(uid: uid, optionId: optionId);
+              },
+              onToggleClosed: (closed) =>
+                  context.read<DashboardProvider>().closePoll(closed),
+              onDelete: () => _confirmDeletePoll(context),
             ),
-          ],
-        ),
+          );
+          final notices = EntranceFade(
+            delay: const Duration(milliseconds: 250),
+            child: _NoticesSection(
+              notices: dashboard.notices,
+              isAdmin: isAdmin,
+              onCreate: () => _showPostNoticeSheet(context),
+              onPin: (n) => context
+                  .read<DashboardProvider>()
+                  .setNoticePinned(n.id, !n.pinned),
+              onDelete: (n) => _confirmDeleteNotice(context, n),
+            ),
+          );
+          const calendar = EntranceFade(
+            delay: Duration(milliseconds: 180),
+            child: CalendarCard(),
+          );
+
+          final topPad = MediaQuery.of(context).padding.top;
+          if (box.maxWidth < Breakpoints.twoColumn) {
+            // Phone / narrow: the classic single feed, width-capped on tablets.
+            return ListView(
+              padding: frameInsets(box.maxWidth,
+                  maxWidth: Breakpoints.feed, top: topPad + 16),
+              children: [
+                header,
+                const SizedBox(height: 22),
+                statusCard,
+                if (upNext != null) ...[const SizedBox(height: 14), upNext],
+                const SizedBox(height: 14),
+                statRow,
+                const SizedBox(height: 22),
+                calendar,
+                const SizedBox(height: 22),
+                poll,
+                const SizedBox(height: 26),
+                notices,
+              ],
+            );
+          }
+
+          // Desktop: header across the top, then a two-column board —
+          // actions (status, up next, poll) left; overview (stats,
+          // notices) right.
+          return ListView(
+              padding: frameInsets(box.maxWidth,
+                  horizontal: 32, top: topPad + 28),
+              children: [
+                header,
+                const SizedBox(height: 28),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          statusCard,
+                          if (upNext != null) ...[
+                            const SizedBox(height: 18),
+                            upNext,
+                          ],
+                          const SizedBox(height: 18),
+                          poll,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 22),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          statRow,
+                          const SizedBox(height: 22),
+                          calendar,
+                          const SizedBox(height: 22),
+                          notices,
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+        }),
       ),
     );
   }
@@ -471,7 +540,9 @@ class _GlassIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
+    return MouseRegion(
+      cursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      child: GestureDetector(
       onTap: onTap,
       child: Container(
       width: 44,
@@ -497,6 +568,7 @@ class _GlassIcon extends StatelessWidget {
               ),
             ),
         ],
+      ),
       ),
       ),
     );
@@ -710,7 +782,9 @@ class _StatusSegment extends StatelessWidget {
     final st = StatusStyle.of(type);
     final base = st.color;
     final fg = AppColors.onLight(context, base); // legible on light surfaces
-    return GestureDetector(
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
@@ -756,6 +830,7 @@ class _StatusSegment extends StatelessWidget {
                 )),
           ],
         ),
+      ),
       ),
     );
   }
@@ -1017,6 +1092,8 @@ class _PollOption extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Opacity(
       opacity: locked && !selected ? 0.6 : 1,
+      child: MouseRegion(
+      cursor: locked ? MouseCursor.defer : SystemMouseCursors.click,
       child: GestureDetector(
       onTap: locked ? null : onTap,
       child: Container(
@@ -1071,6 +1148,7 @@ class _PollOption extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
       ),
     );

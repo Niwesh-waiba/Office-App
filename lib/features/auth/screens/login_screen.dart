@@ -91,15 +91,36 @@ class LoginScreen extends StatelessWidget {
                               child:
                                   CircularProgressIndicator(color: AppColors.teal),
                             )
-                          : FilledButton.icon(
-                              key: const ValueKey('btn'),
-                              onPressed: () => context
-                                  .read<AuthProvider>()
-                                  .signInWithGoogle(),
-                              icon: const Icon(Icons.login_rounded),
-                              label: const Text('Sign in with Google'),
-                              style: FilledButton.styleFrom(
-                                  minimumSize: const Size(280, 54)),
+                          : Column(
+                              key: const ValueKey('btns'),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                FilledButton.icon(
+                                  onPressed: () => context
+                                      .read<AuthProvider>()
+                                      .signInWithGoogle(),
+                                  icon: const Icon(Icons.login_rounded),
+                                  label: const Text('Continue with Google'),
+                                  style: FilledButton.styleFrom(
+                                      minimumSize: const Size(280, 54)),
+                                ),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: () => context
+                                      .read<AuthProvider>()
+                                      .signInWithMicrosoft(),
+                                  icon: const _MicrosoftGlyph(),
+                                  label: const Text('Continue with Microsoft'),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(280, 54),
+                                    foregroundColor:
+                                        theme.colorScheme.onSurface,
+                                    side: BorderSide(
+                                        color:
+                                            AppColors.teal.withValues(alpha: 0.5)),
+                                  ),
+                                ),
+                              ],
                             ),
                     ),
                   ),
@@ -119,6 +140,40 @@ class LoginScreen extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The four-square Microsoft mark, drawn inline so it scales with the button
+/// and needs no bundled asset.
+class _MicrosoftGlyph extends StatelessWidget {
+  const _MicrosoftGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    const gap = 2.0;
+    const cell = 8.0;
+    Widget sq(Color c) =>
+        Container(width: cell, height: cell, color: c);
+    return SizedBox(
+      width: cell * 2 + gap,
+      height: cell * 2 + gap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            sq(const Color(0xFFF25022)),
+            const SizedBox(width: gap),
+            sq(const Color(0xFF7FBA00)),
+          ]),
+          const SizedBox(height: gap),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            sq(const Color(0xFF00A4EF)),
+            const SizedBox(width: gap),
+            sq(const Color(0xFFFFB900)),
+          ]),
+        ],
       ),
     );
   }

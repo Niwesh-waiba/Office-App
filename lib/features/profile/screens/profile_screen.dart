@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/responsive.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/widgets/app_card.dart';
@@ -23,9 +24,11 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: user == null
           ? const Center(child: CircularProgressIndicator(color: AppColors.teal))
-          : ListView(
-              padding: EdgeInsets.fromLTRB(
-                  20, MediaQuery.of(context).padding.top + 24, 20, 120),
+          : LayoutBuilder(
+              builder: (context, box) => ListView(
+              padding: frameInsets(box.maxWidth,
+                  maxWidth: 560,
+                  top: MediaQuery.of(context).padding.top + 24),
               children: [
                 EntranceFade(child: _Header(user: user)),
                 const SizedBox(height: 22),
@@ -77,6 +80,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
             ),
     );
   }
@@ -158,7 +162,9 @@ class _AppearanceCard extends StatelessWidget {
         children: [
           for (final m in modes)
             Expanded(
-              child: GestureDetector(
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
                 onTap: () => context.read<ThemeProvider>().setMode(m.$1),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -194,6 +200,7 @@ class _AppearanceCard extends StatelessWidget {
                                       .onSurfaceVariant)),
                     ],
                   ),
+                ),
                 ),
               ),
             ),

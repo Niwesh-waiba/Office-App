@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/responsive.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -32,7 +33,19 @@ class _TeamScreenState extends State<TeamScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Team')),
+      appBar: AppBar(
+        titleSpacing: 0,
+        // Match the title's inset to the width-capped body below it so it
+        // doesn't sit orphaned at the pane edge on wide monitors.
+        title: LayoutBuilder(builder: (context, c) {
+          final pad =
+              frameInsets(c.maxWidth, maxWidth: 1100, horizontal: 16, top: 0, bottom: 0);
+          return Padding(
+            padding: EdgeInsets.only(left: pad.left, right: pad.right),
+            child: const Text('Team'),
+          );
+        }),
+      ),
       body: !team.loaded
           ? const Center(child: CircularProgressIndicator(color: AppColors.teal))
           : team.members.isEmpty
@@ -41,28 +54,21 @@ class _TeamScreenState extends State<TeamScreen> {
                   title: 'No team members yet',
                   subtitle: 'Teammates appear here once they sign in.',
                 )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
-                  children: [
-                    EntranceFade(child: _StatusSummary(team: team)),
-                    const SizedBox(height: 24),
-                    const EntranceFade(
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 4, bottom: 12),
-                        child: Eyebrow("Who's where"),
-                      ),
-                    ),
-                    ...team.members.asMap().entries.map(
-                          (e) => EntranceFade.staggered(
-                            index: e.key,
-                            baseMs: 60,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _MemberTile(member: e.value),
-                            ),
-                          ),
+              : LayoutBuilder(
+                  builder: (context, box) => ListView(
+                    padding: frameInsets(box.maxWidth, maxWidth: 1100),
+                    children: [
+                      EntranceFade(child: _StatusSummary(team: team)),
+                      const SizedBox(height: 24),
+                      const EntranceFade(
+                        child: Padding(
+                          padding: EdgeInsets.only(left: 4, bottom: 12),
+                          child: Eyebrow("Who's where"),
                         ),
-                  ],
+                      ),
+                      _MemberGrid(members: team.members),
+                    ],
+                  ),
                 ),
     );
   }
@@ -108,6 +114,55 @@ class _StatusSummary extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// One column on phones, two/three columns of member cards on wide screens.
+class _MemberGrid extends StatelessWidget {
+  const _MemberGrid({required this.members});
+  final List<TeamMember> members;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final cols = box.maxWidth >= 920
+          ? 3
+          : box.maxWidth >= 620
+              ? 2
+              : 1;
+      if (cols == 1) {
+        return Column(
+          children: [
+            for (final e in members.asMap().entries)
+              EntranceFade.staggered(
+                index: e.key,
+                baseMs: 60,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _MemberTile(member: e.value),
+                ),
+              ),
+          ],
+        );
+      }
+      const gap = 12.0;
+      final width = (box.maxWidth - gap * (cols - 1)) / cols;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final e in members.asMap().entries)
+            SizedBox(
+              width: width,
+              child: EntranceFade.staggered(
+                index: e.key,
+                baseMs: 40,
+                child: _MemberTile(member: e.value),
+              ),
+            ),
+        ],
+      );
+    });
   }
 }
 

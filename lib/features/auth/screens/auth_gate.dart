@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/widgets/brand_splash.dart';
+import '../../calendar/providers/calendar_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
 import '../../plans/providers/plans_provider.dart';
 import '../../shell/main_shell.dart';
@@ -46,6 +47,10 @@ class _SignedInScope extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => TeamProvider()),
         ChangeNotifierProvider(create: (_) => PlansProvider()),
+        ChangeNotifierProvider(
+          create: (ctx) => CalendarProvider(
+              auth: ctx.read<AuthProvider>().service),
+        ),
       ],
       child: const MainShell(),
     );

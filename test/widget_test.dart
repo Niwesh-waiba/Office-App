@@ -26,6 +26,18 @@ class _FakeAuthService implements AuthService {
   Future<AppUser?> signInWithGoogle() async => null;
 
   @override
+  Future<AppUser?> signInWithMicrosoft() async => null;
+
+  @override
+  Future<bool> connectOutlook() async => false;
+
+  @override
+  Future<String?> ensureGraphToken() async => null;
+
+  @override
+  Future<String?> refreshGraphToken() async => null;
+
+  @override
   Future<AppUser?> fetchUser(String uid) async => null;
 
   @override

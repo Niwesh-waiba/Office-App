@@ -12,6 +12,8 @@ import '../../../core/widgets/eyebrow.dart';
 import '../../../core/widgets/status_style.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../calendar/providers/calendar_provider.dart';
+import '../../calendar/widgets/calendar_card.dart';
 import '../../plans/models/plan.dart';
 import '../../plans/providers/plans_provider.dart';
 import '../models/daily_status.dart';
@@ -35,6 +37,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final uid = context.read<AuthProvider>().user?.uid ?? '';
       context.read<DashboardProvider>().init(uid);
       context.read<PlansProvider>().init();
+      context.read<CalendarProvider>().init();
     });
   }
 
@@ -146,6 +149,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onDelete: (n) => _confirmDeleteNotice(context, n),
             ),
           );
+          const calendar = EntranceFade(
+            delay: Duration(milliseconds: 180),
+            child: CalendarCard(),
+          );
 
           final topPad = MediaQuery.of(context).padding.top;
           if (box.maxWidth < Breakpoints.twoColumn) {
@@ -160,6 +167,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (upNext != null) ...[const SizedBox(height: 14), upNext],
                 const SizedBox(height: 14),
                 statRow,
+                const SizedBox(height: 22),
+                calendar,
                 const SizedBox(height: 22),
                 poll,
                 const SizedBox(height: 26),
@@ -202,6 +211,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           statRow,
+                          const SizedBox(height: 22),
+                          calendar,
                           const SizedBox(height: 22),
                           notices,
                         ],

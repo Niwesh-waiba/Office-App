@@ -18,6 +18,10 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _service;
   StreamSubscription<AppUser?>? _profileSub;
 
+  /// Exposed so session-scoped features (e.g. the Outlook calendar) can reach
+  /// the Microsoft/Graph token helpers without a second AuthService instance.
+  AuthService get service => _service;
+
   AuthStatus _status = AuthStatus.unknown;
   AppUser? _user;
   bool _busy = false;
@@ -92,6 +96,24 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       _error = 'Sign-in failed. Please try again.';
       if (kDebugMode) debugPrint('signInWithGoogle error: $e');
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  Future<void> signInWithMicrosoft() async {
+    _setBusy(true);
+    _error = null;
+    try {
+      final result = await _service.signInWithMicrosoft();
+      if (result != null) {
+        _user = result;
+        _status = AuthStatus.signedIn;
+      }
+      // If null, user cancelled — leave state unchanged.
+    } catch (e) {
+      _error = 'Microsoft sign-in failed. Please try again.';
+      if (kDebugMode) debugPrint('signInWithMicrosoft error: $e');
     } finally {
       _setBusy(false);
     }
